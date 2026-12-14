@@ -2,6 +2,37 @@
 
 All notable changes to this project are documented here. The project follows Semantic Versioning.
 
+## [0.4.15] - 2026-12-14
+
+### Changed
+
+- **DeepSeek Harness `0.3.0-rc.1` support.** Every DSH peer range adds
+  `^0.3.0-rc.1` while retaining the older lines; the React peer becomes
+  `^18.2.0 || ^19.0.0` because Harness 0.3 clients use React 19. Without
+  this, Harness 0.3 rejects the plugin at install time. Host/Client logic,
+  the credential handoff and its write-back check are unchanged.
+- Development dependencies and the lockfile use `0.3.0-rc.1`, Cordis
+  `4.2.0` and React 19; `dsh-error` is added as the new peer of
+  `dsh-atomic-write`.
+- Harness `0.3.0-rc.1` itself requires Node.js `^24.22.3 || >=26.13.1`; the
+  plugin's own floor stays at Node.js 24.
+- CI adds blocking `0.3.0-rc.1` coverage on Node 24 plus a Node 26 run. The
+  Harness smoke test defaults to `0.3.0-rc.1`, checks that the profile
+  installs no React of its own, and on 0.3 checks that the Plugins page
+  renders the plugin's own sign-in page.
+
+### Verified
+
+- Packed installation and Chromium checks pass on `0.3.0-rc.1` (Node
+  `26.15.0` and `24.22.3`) and on `0.1.7-rc.1`, `0.2.0-rc.2`, `0.2.1-rc.2`,
+  `0.2.1-rc.3`, `0.2.1-rc.5`, `0.2.2-rc.1` and `0.2.2-rc.5`. GitHub
+  responses are fixtures; real account authorization and Copilot inference
+  were not repeated.
+- Known test flake: under parallel load, two smoke runs (`0.2.1-rc.5`,
+  `0.3.0-rc.1`) once saw a signed-out status right after the device-code
+  dialog closed. Both passed on rerun and it did not recur in 13 further
+  concurrent runs; the cause is not identified.
+
 ## [0.4.14] - 2026-11-26
 
 ### Changed
