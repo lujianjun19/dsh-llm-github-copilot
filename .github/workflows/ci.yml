@@ -11,20 +11,25 @@ permissions:
 
 jobs:
   test:
-    name: Harness ${{ matrix.harness }}
+    name: Harness ${{ matrix.harness }} / Node ${{ matrix.node }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        harness: ['0.2.0-rc.2', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.5']
+        harness: ['0.2.0-rc.2', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.5', '0.3.0-rc.1']
+        # Latest 24.x satisfies Harness 0.3's ^24.22.3; Node 26 covers its >=26.13.1 line.
+        node: ['24']
+        include:
+          - harness: '0.3.0-rc.1'
+            node: '26'
 
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: ${{ matrix.node }}
           cache: npm
 
       - uses: pnpm/action-setup@v4

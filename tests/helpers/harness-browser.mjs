@@ -106,8 +106,24 @@ async function checkCommands(page, workspace, frames) {
   })
 }
 
+/**
+ * Harness 0.3 projects a bundle's settings.section entry onto its Plugins page
+ * row. The plugin's own page, not a generated Config form, must render there.
+ */
+async function checkPluginsPage(page) {
+  const name = '@lujianjun19/dsh-llm-github-copilot'
+  await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+  await page.getByRole('button', { name: `View ${name}`, exact: true }).click()
+  await page.getByRole('button', { name: `Configure ${name}`, exact: true }).click()
+  await page.getByRole('button', { name: 'Sign in to GitHub Copilot', exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Refresh status', exact: true }).waitFor()
+  await page.getByText(`Plugin version: ${name}`).waitFor()
+  await page.getByRole('button', { name: `Back to ${name}`, exact: true }).click()
+  await page.getByRole('button', { name: `Configure ${name}`, exact: true }).waitFor()
+}
+
 /** Real browser + shipped Harness services; only GitHub responses are fixtures. */
-export async function checkHarnessBrowser(url, { ambient, artifacts, workspace, iconSlot }) {
+export async function checkHarnessBrowser(url, { ambient, artifacts, workspace, iconSlot, pluginsPage }) {
   const browser = await chromium.launch({ headless: true })
   const errors = []
   const frames = []
@@ -149,6 +165,7 @@ export async function checkHarnessBrowser(url, { ambient, artifacts, workspace, 
       await login.waitFor()
       assert.equal((await api(page, 'status')).authenticated, false)
       await checkCommands(page, workspace, frames)
+      if (pluginsPage) await checkPluginsPage(page)
     }
     assert.deepEqual(errors, [], 'client modules must load and render without uncaught errors')
   } catch (error) {
