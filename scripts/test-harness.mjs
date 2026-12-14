@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
+import { existsSync } from 'node:fs'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -10,10 +11,10 @@ import { checkHarnessBrowser } from '../tests/helpers/harness-browser.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
-const version = process.argv[2] ?? '0.2.2-rc.5'
+const version = process.argv[2] ?? '0.3.0-rc.1'
 // RC test lines; accepting an exact version here is not a support guarantee.
 // Retain 0.2.2 alpha inputs for manual historical comparisons only.
-assert.match(version, /^0\.(?:(?:1\.7|2\.[012])-rc|2\.2-alpha)\.\d+$/, 'pass an exact Harness RC on a tested line or a 0.2.2 alpha preview')
+assert.match(version, /^0\.(?:(?:1\.7|2\.[012]|3\.0)-rc|2\.2-alpha)\.\d+$/, 'pass an exact Harness RC on a tested line or a 0.2.2 alpha preview')
 const work = await mkdtemp(join(tmpdir(), `copilot-harness-${version}-`))
 const install = process.env.DSH_TEST_INSTALL ? resolve(process.env.DSH_TEST_INSTALL) : join(work, 'installation')
 const home = join(work, 'home')
@@ -104,12 +105,22 @@ try {
   assert.ok((await readFile(join(plugin, 'lib/client.js'), 'utf8')).includes(`id: "${manifest.name}"`))
   const require = createRequire(join(plugin, 'lib/index.js'))
   for (const dependency of Object.keys(manifest.dependencies)) require.resolve(dependency)
+  // React is a peer supplied by the Harness client shell (React 18 before 0.3,
+  // React 19 from 0.3); a profile-local copy would split hooks across two Reacts.
+  for (const peer of ['react', 'react-dom']) {
+    for (const dir of [join(home, 'profiles/web/node_modules'), join(plugin, 'node_modules')]) {
+      assert.equal(existsSync(join(dir, peer)), false, `${peer} must not be installed in ${dir}`)
+    }
+  }
   for (const ambient of [true, false]) {
     const url = await startServer(cli, ambient)
     const unauthenticated = await fetch(`${new URL(url).origin}/api/github-copilot-auth/status`)
     assert.equal(unauthenticated.status, 401, 'the shared API must enforce browser-session authentication')
-    // Harness 0.2.2 declares settings.section.icon; earlier shells use the DOM fallback.
-    await checkHarnessBrowser(url, { ambient, artifacts: work, workspace, iconSlot: version.startsWith('0.2.2-') })
+    // Harness 0.2.2+ declares settings.section.icon; earlier shells use the DOM fallback.
+    const iconSlot = /^0\.(?:2\.2|3\.0)-/.test(version)
+    // Harness 0.3 also renders settings.section entries on the Plugins page.
+    const pluginsPage = version.startsWith('0.3.')
+    await checkHarnessBrowser(url, { ambient, artifacts: work, workspace, iconSlot, pluginsPage })
     console.log(`${version}: ${ambient ? 'ambient-token sign-out warning' : 'fixture settings and chat commands'} PASS`)
   }
   success = true

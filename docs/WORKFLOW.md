@@ -14,7 +14,7 @@ flowchart TD
         FAIL -- ❌ --> CODE
         FAIL -- ✅ --> CHECK["npm run check\n构建产物完整性校验"]
         CHECK --> COMPAT{修改 Harness 兼容性、\n认证行为或 Client?}
-        COMPAT -- 是 --> SMOKE["npm run test:harness -- exact-version\n临时 DSH_HOME：打包安装 + Web 启动 + Chromium\nCI（均阻塞）：0.2.0-rc.2 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 / 0.2.2-rc.1 / 0.2.2-rc.5"]
+        COMPAT -- 是 --> SMOKE["npm run test:harness -- exact-version\n临时 DSH_HOME：打包安装 + Web 启动 + Chromium\nCI（均阻塞）：0.2.0-rc.2 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 / 0.2.2-rc.1 / 0.2.2-rc.5 / 0.3.0-rc.1"]
         SMOKE --> DOCSYNC
         COMPAT -- 否 --> DOCSYNC["⭐ 文档同步检查\nrg 本次改变的事实：\n版本号 / API 签名 / 导出名\n事件名 / 限制 / 默认值"]
         DOCSYNC --> DOCOK{文档均已同步?}
@@ -99,18 +99,22 @@ npm run test:harness -- 0.2.1-rc.3
 npm run test:harness -- 0.2.1-rc.5
 npm run test:harness -- 0.2.2-rc.1
 npm run test:harness -- 0.2.2-rc.5
+npm run test:harness -- 0.3.0-rc.1
 ```
 
-需要 Node.js ≥ 24、PATH 中的 pnpm ≥ 9 和 Chromium；Linux CI 使用
+需要 Node.js ≥ 24、PATH 中的 pnpm ≥ 9 和 Chromium；Harness `0.3.0-rc.1` 自身要求
+Node.js `^24.22.3 || >=26.13.1`。Linux CI 使用
 `npx playwright install --with-deps chromium` 安装系统依赖。
-`.github/workflows/ci.yml` 显式安装 pnpm 11，并按上述六个精确版本运行阻塞矩阵。
-`0.2.2` RC 覆盖正式设置导航图标插槽（`settings.section.icon`）；旧版仍覆盖 DOM
-回退。脚本默认版本为 `0.2.2-rc.5`，
+`.github/workflows/ci.yml` 显式安装 pnpm 11，在最新 Node 24 上按上述七个精确版本运行
+阻塞矩阵，并额外在 Node 26 上运行 `0.3.0-rc.1`。
+`0.2.2` 及以后的 RC 覆盖正式设置导航图标插槽（`settings.section.icon`）；旧版仍覆盖 DOM
+回退。`0.3` 另验证插件管理页上的设置页投影。脚本默认版本为 `0.3.0-rc.1`，
 也接受这些 RC 版本线的精确版本及 `0.2.2-alpha.N`，后者仅用于人工历史对比，
 不再纳入 CI，也不声明支持。
 
 脚本下载对应的完整 Harness（显式启用其 peer 安装），通过 `npm pack` 生成本地
 插件包，再用 `dsh plugin add` 装入独立的临时 `DSH_HOME`。随后验证 bundle、运行时依赖、
+profile 中未另装 React（React 由 Harness 客户端外壳提供）、
 配置树、实际 Web 启动、未认证 API 的 401、设置导航的 Copilot 图标、浏览器登录/退出和
 外部 token 残留提示，以及聊天命令的状态、设备码弹窗和退出确认。状态命令的结果通过会话事件
 验证：空会话的首页不一定渲染该结果。Web 进程的 `HOME` 与工作区同样在临时目录内。
